@@ -1,0 +1,3 @@
+{% macro estado(e) %}<span class="estado e-{{ e|lower }}">{{ e|estado_txt }}</span>{% endmacro %}
+{% macro prioridad(p) %}<span class="prio p-{{ p }}">{{ p|capitalize }}</span>{% endmacro %}
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}

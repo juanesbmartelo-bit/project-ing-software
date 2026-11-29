@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import estado, prioridad %}
+{% block contenido %}
+<header class="cabecera">
+  <h1>{{ 'Mis solicitudes' if g.usuario.rol == 'estudiante' else ('Asignadas a mí' if g.usuario.rol == 'funcionario' else 'Todas las solicitudes') }}</h1>
+  {% if g.usuario.rol == 'estudiante' %}<a class="boton" href="{{ url_for('solicitudes.nueva') }}">Nueva solicitud</a>{% endif %}
+</header>
+
+<form method="get" class="filtros">
+  <div><label for="q">Buscar</label><input id="q" name="q" value="{{ filtros.q }}" placeholder="Código o asunto"></div>
+  <div><label for="estado">Estado</label>
+    <select id="estado" name="estado"><option value="">Todos</option>
+      {% for e in ESTADOS %}<option value="{{ e }}" {{ 'selected' if filtros.estado == e }}>{{ e|estado_txt }}</option>{% endfor %}
+    </select></div>
+  <div><label for="prioridad">Prioridad</label>
+    <select id="prioridad" name="prioridad"><option value="">Todas</option>
+      {% for p in PRIORIDADES %}<option value="{{ p }}" {{ 'selected' if filtros.prioridad == p }}>{{ p|capitalize }}</option>{% endfor %}
+    </select></div>
+  <div><label for="categoria_id">Categoría</label>
+    <select id="categoria_id" name="categoria_id"><option value="">Todas</option>
+      {% for c in categorias %}<option value="{{ c.id }}" {{ 'selected' if filtros.categoria_id|string == c.id|string }}>{{ c.nombre }}</option>{% endfor %}
+    </select></div>
+  {% if g.usuario.rol in ('administrador','supervisor') %}
+  <div><label for="responsable_id">Responsable</label>
+    <select id="responsable_id" name="responsable_id"><option value="">Todos</option>
+      {% for f in funcionarios %}<option value="{{ f.id }}" {{ 'selected' if filtros.responsable_id|string == f.id|string }}>{{ f.nombre }}</option>{% endfor %}
+    </select></div>
+  <label class="check"><input type="checkbox" name="sin_asignar" value="1" {{ 'checked' if filtros.sin_asignar }}> Sin responsable</label>
+  {% endif %}
+  <div class="filtros-acciones"><button class="boton">Filtrar</button><a class="boton claro" href="{{ url_for('solicitudes.lista') }}">Limpiar</a></div>
+</form>
+
+{% if filas %}
+<div class="tabla-caja">
+<table class="tabla">
+  <thead><tr>
+    <th>Código</th><th>Asunto</th><th>Categoría</th><th>Prioridad</th><th>Estado</th>
+    {% if g.usuario.rol != 'estudiante' %}<th>Solicitante</th>{% endif %}
+    {% if g.usuario.rol != 'funcionario' %}<th>Responsable</th>{% endif %}
+    <th>Registrada</th>
+  </tr></thead>
+  <tbody>
+  {% for s in filas %}
+    <tr>
+      <td><a href="{{ url_for('solicitudes.detalle', sid=s.id) }}">{{ s.codigo }}</a></td>
+      <td>{{ s.asunto }}</td><td>{{ s.categoria }}</td>
+      <td>{{ prioridad(s.prioridad) }}</td><td>{{ estado(s.estado) }}</td>
+      {% if g.usuario.rol != 'estudiante' %}<td>{{ s.solicitante }}</td>{% endif %}
+      {% if g.usuario.rol != 'funcionario' %}<td>{{ s.responsable or '—' }}</td>{% endif %}
+      <td class="num">{{ s.fecha_registro|fecha }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="pie-tabla">{{ filas|length }} {{ 'solicitud' if filas|length == 1 else 'solicitudes' }}</p>
+{% else %}
+<div class="vacio chico">
+  <p>No hay solicitudes que coincidan con estos filtros.</p>
+  {% if g.usuario.rol == 'estudiante' %}<a class="boton" href="{{ url_for('solicitudes.nueva') }}">Registrar una solicitud</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

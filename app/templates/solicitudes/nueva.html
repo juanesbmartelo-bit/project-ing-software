@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block contenido %}
+<header class="cabecera"><h1>Nueva solicitud</h1></header>
+<form method="post" class="formulario">
+  {{ csrf() }}
+  <label for="categoria_id">Categoría</label>
+  <select id="categoria_id" name="categoria_id" required>
+    <option value="">Seleccione una categoría</option>
+    {% for c in categorias %}<option value="{{ c.id }}" {{ 'selected' if datos.categoria_id|string == c.id|string }}>{{ c.nombre }}</option>{% endfor %}
+  </select>
+
+  <label for="asunto">Asunto</label>
+  <input id="asunto" name="asunto" value="{{ datos.asunto }}" minlength="5" maxlength="120" required>
+
+  <label for="descripcion">Descripción del caso</label>
+  <textarea id="descripcion" name="descripcion" rows="6" minlength="10" maxlength="4000" required>{{ datos.descripcion }}</textarea>
+  <p class="ayuda">Indique qué necesita, desde cuándo ocurre y cualquier dato que ayude a atenderla.</p>
+
+  <label for="prioridad">Prioridad</label>
+  <select id="prioridad" name="prioridad">
+    {% for p in PRIORIDADES %}<option value="{{ p }}" {{ 'selected' if datos.prioridad == p }}>{{ p|capitalize }}</option>{% endfor %}
+  </select>
+
+  <p class="ayuda">Solicitante: <strong>{{ g.usuario.nombre }}</strong> ({{ g.usuario.correo }})</p>
+  <div class="acciones"><button class="boton">Registrar solicitud</button><a class="boton claro" href="{{ url_for('solicitudes.lista') }}">Cancelar</a></div>
+</form>
+{% endblock %}

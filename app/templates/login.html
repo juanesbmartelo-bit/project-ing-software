@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block titulo %}Ingresar · Solicitudes universitarias{% endblock %}
+{% block contenido %}
+<section class="login">
+  <div class="login-lado">
+    <span class="marca-sello grande">SU</span>
+    <h1>Sistema de gestión de servicios y solicitudes universitarias</h1>
+    <p>Registre su solicitud, conozca quién la atiende y siga cada cambio hasta su cierre.</p>
+  </div>
+  <form method="post" class="login-form">
+    {{ csrf() }}
+    <h2>Iniciar sesión</h2>
+    <label for="correo">Correo institucional</label>
+    <input id="correo" name="correo" type="email" value="{{ correo }}" autocomplete="username" required autofocus>
+    <label for="clave">Contraseña</label>
+    <input id="clave" name="clave" type="password" autocomplete="current-password" required>
+    <button class="boton">Ingresar</button>
+  </form>
+</section>
+{% endblock %}

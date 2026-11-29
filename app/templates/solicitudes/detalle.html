@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% from "_macros.html" import estado, prioridad, csrf %}
+{% block titulo %}{{ s.codigo }} · Solicitudes universitarias{% endblock %}
+{% block contenido %}
+<p class="migas"><a href="{{ url_for('solicitudes.lista') }}">Solicitudes</a> / {{ s.codigo }}</p>
+<header class="cabecera">
+  <div>
+    <h1>{{ s.asunto }}</h1>
+    <p class="subtitulo">{{ s.codigo }} · {{ s.categoria }}</p>
+  </div>
+  <div class="chips">{{ prioridad(s.prioridad) }} {{ estado(s.estado) }}</div>
+</header>
+
+<ol class="ciclo" aria-label="Ciclo de vida de la solicitud">
+  {% for e in FLUJO %}
+  <li class="{{ 'hecho' if paso > loop.index0 }}{{ ' actual' if paso == loop.index0 }}">
+    <span class="ciclo-punto"></span><span class="ciclo-txt">{{ e|estado_txt }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% if s.estado == 'RECHAZADA' %}<p class="banda banda-rechazada">Esta solicitud fue rechazada. Consulte el motivo en el historial.</p>{% endif %}
+{% if s.estado == 'REABIERTA' %}<p class="banda banda-reabierta">Esta solicitud fue reabierta y vuelve a atenderse desde la asignación.</p>{% endif %}
+{% if s.estado == 'CERRADA' %}<p class="banda banda-cerrada">Solicitud cerrada: no admite modificaciones salvo una reapertura autorizada.</p>{% endif %}
+
+<div class="dos-col">
+  <div>
+    <h2>Descripción</h2>
+    <p class="texto">{{ s.descripcion }}</p>
+
+    {% if s.solucion %}
+    <h2>{{ 'Solución aplicada' if s.estado in ('RESUELTA', 'CERRADA') else 'Solución anterior (antes de la reapertura)' }}</h2>
+    <p class="texto solucion">{{ s.solucion }}</p>
+    {% endif %}
+
+    <h2>Observaciones</h2>
+    {% if observaciones %}
+    <ul class="lista-obs">
+      {% for o in observaciones %}
+      <li><div class="obs-meta"><strong>{{ o.usuario }}</strong> <span>{{ o.fecha|fecha }}</span></div><p>{{ o.texto }}</p></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="ayuda">Aún no hay observaciones.</p>{% endif %}
+
+    {% if puede_observar %}
+    <form method="post" action="{{ url_for('solicitudes.observacion', sid=s.id) }}" class="formulario compacto">
+      {{ csrf() }}
+      <label for="texto">Agregar observación</label>
+      <textarea id="texto" name="texto" rows="3" required></textarea>
+      <div class="acciones"><button class="boton claro">Guardar observación</button></div>
+    </form>
+    {% endif %}
+  </div>
+
+  <aside>
+    <h2>Datos</h2>
+    <dl class="datos">
+      <dt>Solicitante</dt><dd>{{ s.solicitante }}</dd>
+      <dt>Responsable</dt><dd>{{ s.responsable or 'Sin asignar' }}</dd>
+      <dt>Registrada</dt><dd>{{ s.fecha_registro|fecha }}</dd>
+      <dt>Última actualización</dt><dd>{{ s.actualizado_en|fecha }}</dd>
+      {% if s.fecha_resolucion %}<dt>Resuelta</dt><dd>{{ s.fecha_resolucion|fecha }}</dd>{% endif %}
+      {% if s.fecha_cierre %}<dt>Cerrada</dt><dd>{{ s.fecha_cierre|fecha }}</dd>{% endif %}
+    </dl>
+
+    {% if acciones or puede_reasignar %}
+    <h2>Acciones</h2>
+    {% for a in acciones %}
+    <details class="accion {{ 'peligro' if a.peligro }}">
+      <summary>{{ a.etiqueta }}</summary>
+      <form method="post" action="{{ url_for('solicitudes.asignar' if a.destino == 'ASIGNADA' else 'solicitudes.transicion', sid=s.id) }}">
+        {{ csrf() }}
+        {% if a.destino != 'ASIGNADA' %}<input type="hidden" name="destino" value="{{ a.destino }}">{% endif %}
+        {% if a.requiere == 'responsable' %}
+          <label for="resp-{{ loop.index }}">Responsable</label>
+          <select id="resp-{{ loop.index }}" name="responsable_id" required>
+            <option value="">Seleccione un funcionario</option>
+            {% for f in funcionarios %}<option value="{{ f.id }}">{{ f.nombre }} ({{ f.abiertas }} abiertas)</option>{% endfor %}
+          </select>
+        {% endif %}
+        {% if a.requiere == 'solucion' %}
+          <label for="sol-{{ loop.index }}">Solución aplicada</label>
+          <textarea id="sol-{{ loop.index }}" name="solucion" rows="3" minlength="10" required></textarea>
+        {% endif %}
+        <label for="obs-{{ loop.index }}">{{ 'Motivo' if a.requiere == 'motivo' else 'Observación (opcional)' }}</label>
+        <textarea id="obs-{{ loop.index }}" name="observacion" rows="2" {{ 'required minlength=5' if a.requiere == 'motivo' }}></textarea>
+        <button class="boton {{ 'peligro' if a.peligro }}">{{ a.etiqueta }}</button>
+      </form>
+    </details>
+    {% endfor %}
+    {% if puede_reasignar %}
+    <details class="accion">
+      <summary>Reasignar responsable</summary>
+      <form method="post" action="{{ url_for('solicitudes.asignar', sid=s.id) }}">
+        {{ csrf() }}
+        <label for="reasignar">Nuevo responsable</label>
+        <select id="reasignar" name="responsable_id" required>
+          <option value="">Seleccione un funcionario</option>
+          {% for f in funcionarios if f.id != s.responsable_id %}<option value="{{ f.id }}">{{ f.nombre }} ({{ f.abiertas }} abiertas)</option>{% endfor %}
+        </select>
+        <label for="reasignar-obs">Motivo (opcional)</label>
+        <textarea id="reasignar-obs" name="observacion" rows="2"></textarea>
+        <button class="boton">Reasignar</button>
+      </form>
+    </details>
+    {% endif %}
+    {% endif %}
+  </aside>
+</div>
+
+<h2>Historial</h2>
+<ol class="historial">
+  {% for h in historial %}
+  <li>
+    <div class="hist-fecha">{{ h.fecha|fecha }}</div>
+    <div class="hist-cuerpo">
+      <p class="hist-titulo">
+        {% if h.accion == 'REGISTRO' %}Solicitud registrada
+        {% elif h.accion == 'CAMBIO_ESTADO' %}{{ h.estado_anterior|estado_txt }} → {{ h.estado_nuevo|estado_txt }}
+        {% elif h.accion == 'REASIGNACION' %}Reasignación de responsable
+        {% else %}Observación{% endif %}
+        <span>por {{ h.usuario }}</span>
+      </p>
+      {% if h.accion != 'REGISTRO' %}<p class="hist-obs">{{ h.observacion }}</p>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endblock %}

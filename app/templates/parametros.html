@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block contenido %}
+<header class="cabecera"><h1>Parámetros del sistema</h1></header>
+<form method="post" class="formulario">
+  {{ csrf() }}
+  {% for p in parametros %}
+    <label for="{{ p.clave }}">{{ p.descripcion }}</label>
+    <input id="{{ p.clave }}" name="{{ p.clave }}" value="{{ p.valor }}" inputmode="numeric" required>
+  {% endfor %}
+  <p class="ayuda">Los límites en horas se usan en los reportes para medir el cumplimiento del tiempo de respuesta.</p>
+  <div class="acciones"><button class="boton">Guardar parámetros</button></div>
+</form>
+{% endblock %}

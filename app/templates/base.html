@@ -1,0 +1,56 @@
+{% from "_macros.html" import csrf %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Solicitudes universitarias{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{{ 'con-menu' if g.usuario else 'sin-menu' }}">
+{% if g.usuario %}
+<aside class="menu">
+  <a class="marca" href="{{ url_for('main.inicio') }}">
+    <span class="marca-sello">SU</span>
+    <span>Solicitudes<br>universitarias</span>
+  </a>
+  {% set ep = request.endpoint or '' %}
+  <nav aria-label="Principal">
+    <a href="{{ url_for('main.inicio') }}" class="{{ 'activo' if ep == 'main.inicio' }}">Inicio</a>
+    {% if g.usuario.rol == 'estudiante' %}
+      <a href="{{ url_for('solicitudes.nueva') }}" class="{{ 'activo' if ep == 'solicitudes.nueva' }}">Nueva solicitud</a>
+      <a href="{{ url_for('solicitudes.lista') }}" class="{{ 'activo' if ep in ('solicitudes.lista','solicitudes.detalle') }}">Mis solicitudes</a>
+    {% elif g.usuario.rol == 'funcionario' %}
+      <a href="{{ url_for('solicitudes.lista') }}" class="{{ 'activo' if ep in ('solicitudes.lista','solicitudes.detalle') }}">Asignadas a mí</a>
+    {% else %}
+      <a href="{{ url_for('solicitudes.lista') }}" class="{{ 'activo' if ep in ('solicitudes.lista','solicitudes.detalle') }}">Todas las solicitudes</a>
+      <a href="{{ url_for('reportes.indice') }}" class="{{ 'activo' if ep.startswith('reportes') }}">Reportes</a>
+    {% endif %}
+    <a href="{{ url_for('notificaciones.lista') }}" class="{{ 'activo' if ep.startswith('notificaciones') }}">
+      Notificaciones{% if no_leidas %}<span class="contador">{{ no_leidas }}</span>{% endif %}
+    </a>
+    {% if g.usuario.rol == 'administrador' %}
+      <p class="menu-grupo">Administración</p>
+      <a href="{{ url_for('usuarios.lista') }}" class="{{ 'activo' if ep.startswith('usuarios') }}">Usuarios y roles</a>
+      <a href="{{ url_for('categorias.lista') }}" class="{{ 'activo' if ep.startswith('categorias') }}">Categorías</a>
+      <a href="{{ url_for('parametros.editar') }}" class="{{ 'activo' if ep.startswith('parametros') }}">Parámetros</a>
+    {% endif %}
+  </nav>
+  <div class="menu-usuario">
+    <strong>{{ g.usuario.nombre }}</strong>
+    <span>{{ g.usuario.rol|capitalize }}</span>
+    <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="enlace">Cerrar sesión</button></form>
+  </div>
+</aside>
+{% endif %}
+<main class="contenido">
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in mensajes %}<div class="aviso aviso-{{ cat }}" role="status">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block contenido %}{% endblock %}
+</main>
+</body>
+</html>

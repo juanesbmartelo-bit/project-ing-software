@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import estado, prioridad %}
+{% block contenido %}
+<header class="cabecera">
+  <h1>Hola, {{ g.usuario.nombre.split(' ')[0] }}</h1>
+  {% if g.usuario.rol == 'estudiante' %}<a class="boton" href="{{ url_for('solicitudes.nueva') }}">Nueva solicitud</a>{% endif %}
+</header>
+
+<p class="subtitulo">
+  {% if g.usuario.rol == 'estudiante' %}Estado de sus solicitudes.
+  {% elif g.usuario.rol == 'funcionario' %}Estado de las solicitudes que tiene asignadas.
+  {% else %}Estado general de las solicitudes.{% endif %}
+</p>
+
+<div class="conteos">
+  {% for e in ESTADOS %}
+  <a class="conteo e-{{ e|lower }}" href="{{ url_for('solicitudes.lista', estado=e) }}">
+    <span class="conteo-n">{{ conteo[e] }}</span>
+    <span class="conteo-t">{{ e|estado_txt }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+{% if g.usuario.rol in ('administrador','supervisor') and sin_asignar %}
+<p class="nota-accion"><strong>{{ sin_asignar }}</strong> {{ 'solicitud espera' if sin_asignar == 1 else 'solicitudes esperan' }} asignación de responsable.
+  <a href="{{ url_for('solicitudes.lista', estado='REGISTRADA') }}">Ver pendientes</a></p>
+{% endif %}
+
+<h2>Movimiento reciente</h2>
+{% if recientes %}
+<table class="tabla">
+  <thead><tr><th>Código</th><th>Asunto</th><th>Prioridad</th><th>Estado</th><th>Actualizada</th></tr></thead>
+  <tbody>
+  {% for s in recientes %}
+    <tr>
+      <td><a href="{{ url_for('solicitudes.detalle', sid=s.id) }}">{{ s.codigo }}</a></td>
+      <td>{{ s.asunto }}</td><td>{{ prioridad(s.prioridad) }}</td><td>{{ estado(s.estado) }}</td>
+      <td class="num">{{ s.actualizado_en|fecha }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="vacio chico">
+  <p>{{ 'Aún no ha registrado solicitudes.' if g.usuario.rol == 'estudiante' else 'No hay solicitudes para mostrar.' }}</p>
+  {% if g.usuario.rol == 'estudiante' %}<a class="boton" href="{{ url_for('solicitudes.nueva') }}">Registrar la primera</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

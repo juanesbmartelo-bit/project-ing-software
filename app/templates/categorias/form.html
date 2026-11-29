@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block contenido %}
+<header class="cabecera"><h1>{{ 'Editar categoría' if editando else 'Nueva categoría' }}</h1></header>
+<form method="post" class="formulario">
+  {{ csrf() }}
+  <label for="nombre">Nombre</label>
+  <input id="nombre" name="nombre" value="{{ c.nombre }}" maxlength="80" required>
+  <label for="descripcion">Descripción</label>
+  <textarea id="descripcion" name="descripcion" rows="3">{{ c.descripcion }}</textarea>
+  {% if editando %}<label class="check"><input type="checkbox" name="activa" value="1" {{ 'checked' if c.activa }}> Categoría activa</label>{% endif %}
+  <div class="acciones"><button class="boton">Guardar</button><a class="boton claro" href="{{ url_for('categorias.lista') }}">Cancelar</a></div>
+</form>
+{% endblock %}

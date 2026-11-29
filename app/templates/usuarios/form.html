@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block contenido %}
+<header class="cabecera"><h1>{{ 'Editar usuario' if editando else 'Nuevo usuario' }}</h1></header>
+<form method="post" class="formulario">
+  {{ csrf() }}
+  <label for="nombre">Nombre completo</label>
+  <input id="nombre" name="nombre" value="{{ u.nombre }}" required>
+  <label for="correo">Correo institucional</label>
+  <input id="correo" name="correo" type="email" value="{{ u.correo }}" required>
+  <label for="rol">Rol</label>
+  <select id="rol" name="rol">
+    {% for r in roles %}<option value="{{ r }}" {{ 'selected' if u.rol == r }}>{{ r|capitalize }}</option>{% endfor %}
+  </select>
+  <label for="clave">{{ 'Nueva contraseña (deje en blanco para conservar la actual)' if editando else 'Contraseña' }}</label>
+  <input id="clave" name="clave" type="password" autocomplete="new-password" {{ '' if editando else 'required' }}>
+  <p class="ayuda">Mínimo 8 caracteres, con letras y números.</p>
+  {% if editando %}
+  <label class="check"><input type="checkbox" name="activo" value="1" {{ 'checked' if u.activo }}> Cuenta activa</label>
+  {% endif %}
+  <div class="acciones"><button class="boton">Guardar</button><a class="boton claro" href="{{ url_for('usuarios.lista') }}">Cancelar</a></div>
+</form>
+{% endblock %}

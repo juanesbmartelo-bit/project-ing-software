@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import estado, prioridad %}
+{% macro barras(titulo, filas, tipo) %}
+<section class="bloque">
+  <h2>{{ titulo }}</h2>
+  {% if filas %}
+  <ul class="barras">
+    {% for f in filas %}
+    <li>
+      <span class="barra-etq">{% if tipo == 'estado' %}{{ f.clave|estado_txt }}{% elif tipo == 'prioridad' %}{{ f.clave|capitalize }}{% else %}{{ f.clave }}{% endif %}</span>
+      <span class="barra-pista"><span class="barra {{ 'e-' ~ f.clave|lower if tipo == 'estado' else ('p-' ~ f.clave if tipo == 'prioridad' else '') }}" style="width: {{ [f.pct, 2]|max }}%"></span></span>
+      <span class="barra-n">{{ f.n }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="ayuda">Sin datos para estos filtros.</p>{% endif %}
+</section>
+{% endmacro %}
+{% block contenido %}
+<header class="cabecera">
+  <h1>Reportes y estadísticas</h1>
+  <a class="boton claro" href="{{ url_for('reportes.exportar', **exportar_args) }}">Exportar CSV</a>
+</header>
+
+<form method="get" class="filtros">
+  <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="{{ filtros.desde }}"></div>
+  <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="{{ filtros.hasta }}"></div>
+  <div><label for="estado">Estado</label>
+    <select id="estado" name="estado"><option value="">Todos</option>
+      {% for e in ESTADOS %}<option value="{{ e }}" {{ 'selected' if filtros.estado == e }}>{{ e|estado_txt }}</option>{% endfor %}</select></div>
+  <div><label for="categoria_id">Categoría</label>
+    <select id="categoria_id" name="categoria_id"><option value="">Todas</option>
+      {% for c in categorias %}<option value="{{ c.id }}" {{ 'selected' if filtros.categoria_id|string == c.id|string }}>{{ c.nombre }}</option>{% endfor %}</select></div>
+  <div><label for="prioridad">Prioridad</label>
+    <select id="prioridad" name="prioridad"><option value="">Todas</option>
+      {% for p in PRIORIDADES %}<option value="{{ p }}" {{ 'selected' if filtros.prioridad == p }}>{{ p|capitalize }}</option>{% endfor %}</select></div>
+  <div><label for="responsable_id">Responsable</label>
+    <select id="responsable_id" name="responsable_id"><option value="">Todos</option>
+      {% for f in funcionarios %}<option value="{{ f.id }}" {{ 'selected' if filtros.responsable_id|string == f.id|string }}>{{ f.nombre }}</option>{% endfor %}</select></div>
+  <div class="filtros-acciones"><button class="boton">Aplicar</button><a class="boton claro" href="{{ url_for('reportes.indice') }}">Limpiar</a></div>
+</form>
+
+<dl class="indicadores">
+  <div><dt>Total</dt><dd>{{ r.total }}</dd></div>
+  <div><dt>Abiertas</dt><dd>{{ r.abiertas }}</dd></div>
+  <div><dt>Resueltas o cerradas</dt><dd>{{ r.finalizadas }}</dd></div>
+  <div><dt>Tiempo medio de resolución</dt><dd>{{ (r.horas_promedio ~ ' h') if r.horas_promedio is not none else '—' }}</dd></div>
+  <div><dt>Resueltas dentro del plazo</dt><dd>{{ (r.cumplimiento ~ ' %') if r.cumplimiento is not none else '—' }}</dd></div>
+</dl>
+
+<div class="rejilla-barras">
+  {{ barras('Por estado', r.por_estado, 'estado') }}
+  {{ barras('Por prioridad', r.por_prioridad, 'prioridad') }}
+  {{ barras('Por categoría', r.por_categoria, '') }}
+  {{ barras('Por responsable', r.por_responsable, '') }}
+  {{ barras('Por periodo (mes de registro)', r.por_periodo, '') }}
+</div>
+
+<h2>Solicitudes incluidas</h2>
+{% if filas %}
+<div class="tabla-caja">
+<table class="tabla">
+  <thead><tr><th>Código</th><th>Asunto</th><th>Categoría</th><th>Prioridad</th><th>Estado</th><th>Responsable</th><th>Registrada</th></tr></thead>
+  <tbody>
+  {% for s in filas %}
+    <tr><td><a href="{{ url_for('solicitudes.detalle', sid=s.id) }}">{{ s.codigo }}</a></td><td>{{ s.asunto }}</td><td>{{ s.categoria }}</td>
+        <td>{{ prioridad(s.prioridad) }}</td><td>{{ estado(s.estado) }}</td><td>{{ s.responsable or '—' }}</td><td class="num">{{ s.fecha_registro|fecha }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="pie-tabla">Se muestran hasta 100 filas; el CSV incluye todas las que cumplan el filtro.</p>
+{% else %}<div class="vacio chico"><p>No hay solicitudes para los filtros elegidos.</p></div>{% endif %}
+<p class="pie-tabla">El plazo se mide con las horas máximas definidas por prioridad en Parámetros.{% if r.n_medidas %} Base de cálculo: {{ r.n_medidas }} solicitudes con fecha de resolución.{% endif %}</p>
+{% endblock %}
